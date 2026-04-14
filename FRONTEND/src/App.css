@@ -1,0 +1,15 @@
+.app-container {
+  font-family: system-ui, sans-serif;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+h1 {
+  color: #0f172a;
+}
+
+p {
+  color: #475569;
+}
