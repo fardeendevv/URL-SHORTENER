@@ -16,13 +16,30 @@ const app = express();
 // Middleware
 const SESSION_SECRET = process.env.SESSION_SECRET || "dev-session-secret";
 
+const allowedOrigins = ["http://localhost:5173", "http://localhost:5177"];
+
 app.use(express.json());
-app.use(cors());
+app.use(express.urlencoded({ extended: true }));
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("CORS policy: origin not allowed"));
+        }
+    },
+    credentials: true,
+}));
 
 app.use(session({
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
+    cookie: {
+        secure: false, // Set to true if using HTTPS
+        httpOnly: true,
+        maxAge: 1000 * 60 * 60 * 24, // 1 day
+    },
 }));
 
 app.use(passport.initialize()); 

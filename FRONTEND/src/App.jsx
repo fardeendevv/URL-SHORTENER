@@ -1,16 +1,13 @@
 import './App.css'
+import Login from './pages/Login.jsx'
 
 function App() {
   return (
-    <div className="app-container">
-      <header>
-        <h1>URL Shortener</h1>
-      </header>
-      <main>
-        <p>Welcome to your React frontend.</p>
-      </main>
-    </div>
+    <>
+      <h1>URL Shortener</h1>
+      <Login />
+    </>
   )
-}
+};
 
 export default App

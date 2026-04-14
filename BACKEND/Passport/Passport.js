@@ -6,17 +6,25 @@ import User from "../models/User.js"; // Adjust path if needed
 dotenv.config();
 
 // passport setup
-const googleClientID = process.env.GOOGLE_CLIENT_ID;
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const googleClientID = process.env.GOOGLE_CLIENT_ID || process.env.CLIENT_ID || process.env.clientid;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.CLIENT_SECRET || process.env.clientsecret;
+const googleCallbackURL = process.env.GOOGLE_CALLBACK_URL || process.env.googleCallbackURL || "http://localhost:5000/api/auth/google/callback";
+const googleOAuthConfigured = Boolean(googleClientID && googleClientSecret);
 
-if (!googleClientID || !googleClientSecret) {
+console.log("Google OAuth config:", {
+  clientID: googleClientID ? "set" : "missing",
+  callbackURL: googleCallbackURL,
+  configured: googleOAuthConfigured,
+});
+
+if (!googleOAuthConfigured) {
     console.warn("Google OAuth credentials are missing. Passport Google strategy will not be initialized.");
 } else {
     passport.use(new GoogleStrategy(
         {
             clientID: googleClientID,
             clientSecret: googleClientSecret,
-            callbackURL: "/api/auth/google/callback",
+            callbackURL: googleCallbackURL,
         },
         async (accessToken, refreshToken, profile, done) => {
             try {
@@ -47,4 +55,5 @@ passport.deserializeUser(async (id, done) => {
     done(null, user);
 });
 
+export const googleAuthConfigured = googleOAuthConfigured;
 export default passport;

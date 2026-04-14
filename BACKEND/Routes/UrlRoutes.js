@@ -8,23 +8,40 @@ const router = express.Router();
 
 // get, post
 
-router.get("/ShortenUrl", async (req, res) => {
+router.post("/ShortenUrl", async (req, res) => {
      try {
-        const {originalUrl} = req.body;
+        const originalUrl = req.body.originalUrl || req.query.originalUrl;
 
-        if(!originalUrl) {
-            return res.status(400).json({error: "Original URL is required"});
+        if (!originalUrl) {
+            return res.status(400).json({ error: "Original URL is required" });
         }
-        // Short Url 
-        const shortUrl = nanoid(6);
 
-        const newUrl = new Url({ originalUrl, shortUrl });
-          await newUrl.save();
-          
+        const shortUrl = nanoid(6);
+        const newUrl = new Url({ longUrl: originalUrl, shortUrl });
+        await newUrl.save();
+
         return res.status(201).json({ shortUrl });
      } catch (error) {
-        return res.status(500).json({error: "Server error"});
+        return res.status(500).json({ error: "Server error" });
      }
+});
+
+router.get("/ShortenUrl", async (req, res) => {
+    try {
+        const originalUrl = req.query.originalUrl;
+
+        if (!originalUrl) {
+            return res.status(400).json({ error: "Original URL is required" });
+        }
+
+        const shortUrl = nanoid(6);
+        const newUrl = new Url({ longUrl: originalUrl, shortUrl });
+        await newUrl.save();
+
+        return res.status(201).json({ shortUrl });
+    } catch (error) {
+        return res.status(500).json({ error: "Server error" });
+    }
 });
 
 router.get("/:shortUrl", async (req, res) => {
@@ -35,12 +52,11 @@ router.get("/:shortUrl", async (req, res) => {
         if (!urlData) {
             return res.status(404).json({ error: "Short URL not found" });
         }
-        return res.status(200).json({ originalUrl: urlData.originalUrl });
+
         urlData.clicks += 1;
         await urlData.save();
 
-        res.redirect(urlData.originalUrl);
-
+        return res.redirect(urlData.longUrl);
     } catch (error) {
         return res.status(500).json({ error: "Server error" });
     }
