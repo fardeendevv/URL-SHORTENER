@@ -31,7 +31,8 @@
 
 // export default Login;
 
-import { useContext } from "react";
+import { useContext, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { AuthContext } from "../context/context.jsx";
 
 import {
@@ -40,32 +41,82 @@ import {
   Typography,
   Card,
   CardContent,
-  Avatar,
   Stack,
   Divider,
+  TextField,
+  Alert,
 } from "@mui/material";
 
-import GoogleIcon from "@mui/icons-material/Google";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:5000";
 
 const Login = () => {
-  const { user } = useContext(AuthContext);
+  const { user, isLoading, setUser } = useContext(AuthContext);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = () => {
-    window.location.href = "http://localhost:5000/api/auth/google";
+  const handleLocalLogin = async () => {
+    setError("");
+    if (!name.trim() || !email.trim()) {
+      setError("Please enter both name and email to continue.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/login`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: name.trim(), email: email.trim() }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to log in. Please try again.");
+      }
+
+      setUser(data);
+    } catch (err) {
+      setError(err.message || "Unable to log in. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleLogout = () => {
-    window.location.href = "http://localhost:5000/api/auth/logout";
-  };
+  if (isLoading) {
+    return (
+      <Box
+        sx={{
+          height: "100vh",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          background: "#f4f6fb",
+        }}
+      >
+        <Typography>Checking login status...</Typography>
+      </Box>
+    );
+  }
+
+  if (user) {
+    return <Navigate to="/home" replace />;
+  }
 
   return (
     <Box
       sx={{
-        height: "100vh",
+        minHeight: "100vh",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
         background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+        p: 2,
       }}
     >
       <Card
@@ -74,73 +125,57 @@ const Login = () => {
           borderRadius: 4,
           boxShadow: "0px 15px 40px rgba(0,0,0,0.25)",
           textAlign: "center",
-          p: 2,
+          p: 3,
         }}
       >
         <CardContent>
-          {!user ? (
-            <Stack spacing={3} alignItems="center">
-              <Typography variant="h5" fontWeight="bold">
-                Welcome Back 👋
-              </Typography>
-
+          <Stack spacing={3} alignItems="center">
+            <Typography variant="h5" fontWeight="bold">
+              Welcome Back 👋
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Sign in to manage your URLs.
+            </Typography>
+            <TextField
+              label="Name"
+              fullWidth
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <TextField
+              label="Email"
+              fullWidth
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            {error && <Alert severity="error" sx={{ width: "100%" }}>{error}</Alert>}
+            <Button
+              variant="contained"
+              onClick={handleLocalLogin}
+              disabled={loading}
+              sx={{
+                backgroundColor: "#2563eb",
+                padding: "10px 20px",
+                fontWeight: "bold",
+                borderRadius: 3,
+                textTransform: "none",
+                width: "100%",
+                "&:hover": {
+                  backgroundColor: "#1d4ed8",
+                },
+              }}
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </Button>
+            <Divider sx={{ width: "100%" }}>
               <Typography variant="body2" color="text.secondary">
-                Sign in to continue to your account
+                Local login only
               </Typography>
-
-              <Divider sx={{ width: "100%" }} />
-
-              <Button
-                variant="contained"
-                startIcon={<GoogleIcon />}
-                onClick={handleLogin}
-                sx={{
-                  backgroundColor: "#db4437",
-                  padding: "10px 20px",
-                  fontWeight: "bold",
-                  borderRadius: 3,
-                  textTransform: "none",
-                  "&:hover": {
-                    backgroundColor: "#c1351d",
-                  },
-                }}
-                fullWidth
-              >
-                Login with Google
-              </Button>
-            </Stack>
-          ) : (
-            <Stack spacing={2} alignItems="center">
-              <Avatar
-                src={user.photo}
-                sx={{ width: 80, height: 80, boxShadow: 3 }}
-              />
-
-              <Typography variant="h6">
-                Welcome, {user.displayName}
-              </Typography>
-
-              <Typography variant="body2" color="text.secondary">
-                You are successfully logged in
-              </Typography>
-
-              <Divider sx={{ width: "100%" }} />
-
-              <Button
-                variant="outlined"
-                color="error"
-                onClick={handleLogout}
-                sx={{
-                  borderRadius: 3,
-                  textTransform: "none",
-                  fontWeight: "bold",
-                }}
-                fullWidth
-              >
-                Logout
-              </Button>
-            </Stack>
-          )}
+            </Divider>
+            <Typography variant="body2" color="text.secondary">
+              Google login is disabled until valid OAuth credentials are configured.
+            </Typography>
+          </Stack>
         </CardContent>
       </Card>
     </Box>

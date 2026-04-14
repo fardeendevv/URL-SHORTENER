@@ -1,38 +1,75 @@
 import express from "express";
 import passport, { googleAuthConfigured } from "../Passport/Passport.js";
+import User from "../models/User.js";
 const router = express.Router();
 
-// Routes Setup 
-if (!googleAuthConfigured) {
-    router.get("/google", (req, res) => {
-        res.status(500).json({ error: "Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET." });
-    });
-} else {
-    router.get("/google", passport.authenticate("google", { scope: ["profile", "email"] }));
-}
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5177";
+// Routes Setup
+router.get("/google", (req, res) => {
+    res.status(501).json({ error: "Google login is disabled. Use local login with name and email." });
+});
 
-// setting our callback route
+router.post("/login", async (req, res, next) => {
+    try {
+        const { name, email } = req.body;
 
-router.get("/google/callback", passport.authenticate("google", { failureRedirect: `${FRONTEND_URL}/login` }),
-async (req, res) => {
-    res.redirect(`${FRONTEND_URL}/home`); // Redirect to homepage or dashboard after successful login
+        if (!name || !email) {
+            return res.status(400).json({ error: "Name and email are required." });
+        }
+
+        let user = await User.findOne({ email });
+
+        if (!user) {
+            user = await User.create({
+                googleId: `local-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
+                name,
+                email,
+                profilePicture: "",
+            });
+        }
+
+        req.login(user, (err) => {
+            if (err) {
+                return next(err);
+            }
+
+            return res.json({
+                id: user.id,
+                googleId: user.googleId,
+                displayName: user.name,
+                email: user.email,
+                photo: user.profilePicture,
+            });
+        });
+    } catch (error) {
+        next(error);
+    }
 });
 
 // logout functionality
-
 router.get("/logout", (req, res, next) => {
     req.logout((err) => {
         if (err) {
             return next(err);
         }
-        res.redirect("http://localhost:5177/home"); // Redirect to homepage after logout
+        res.redirect(`${FRONTEND_URL}/login`);
     });
 });
 
 router.get("/user", (req, res) => {
-    res.json(req.user || null); // Return user data if logged in, otherwise return null
+    if (!req.user) {
+        return res.json(null);
+    }
+
+    const { id, googleId, name, email, profilePicture } = req.user;
+    return res.json({
+        id,
+        googleId,
+        displayName: name,
+        email,
+        photo: profilePicture,
+    });
 });
 
 export default router;

@@ -1,13 +1,7 @@
-import './App.css'
-import Login from './pages/Login.jsx'
+import Home from './pages/Home.jsx'
 
 function App() {
-  return (
-    <>
-      <h1>URL Shortener</h1>
-      <Login />
-    </>
-  )
-};
+  return <Home />
+}
 
 export default App
